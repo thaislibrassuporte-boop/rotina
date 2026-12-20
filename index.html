@@ -158,6 +158,25 @@ textarea.in{min-height:120px;font-size:14px}
 .fgrid img{width:100%;height:100%;object-fit:cover;display:block}
 .fgrid .fx{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:15px}
 .fgrid .fl{position:absolute;left:4px;bottom:4px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:15px}
+/* mercado */
+.msec{margin-bottom:14px}
+.ms-h{margin:0 2px 6px;gap:4px}
+.ms-tog{flex:1;display:flex;align-items:center;gap:10px;min-height:46px;text-align:left}
+.ms-tog h2{flex:1;font-size:17px;margin:0;font-weight:700}
+.ms-tog>span{color:var(--mute);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ms-tog.full>span{color:var(--y)}
+.ms-chev{color:#8a8a8e;font-size:22px;transition:transform .2s;display:inline-block;width:16px;text-align:center}
+.ms-chev.o{transform:rotate(90deg)}
+.mrow{gap:10px}
+.mtx{flex:1}.mtx b{font-weight:500}
+.mrow.s1{background:rgba(232,112,154,.10)}
+.mrow.s1 .ck{background:var(--wl);border-color:var(--wl);color:#1a0610}
+.s1 .mtx b{color:var(--ink);font-weight:600;text-decoration:none}
+.mq{width:78px;flex:none;background:var(--card2);border:0;border-radius:10px;min-height:38px;padding:6px 8px;font-size:15px;text-align:center;color:var(--ink)}
+.mq::placeholder{color:#6a6a6e;font-size:13px}
+.msearch{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:5px 6px 5px 14px;margin:0 2px 14px}
+.msearch .in{background:transparent;border:0;flex:1;min-height:46px;font-size:15px;padding:0}
+.rk{width:24px;height:24px;flex:none;accent-color:var(--wl)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:480px){.donut{grid-template-columns:minmax(0,1fr);justify-items:center}.donut .leg{width:100%}}
 @media (max-width:380px){h1{font-size:30px}}
@@ -169,7 +188,8 @@ textarea.in{min-height:120px;font-size:14px}
 <nav class="tabs" aria-label="Seções">
   <button data-tab="hoje" aria-current="page"><span>✅</span>Hoje</button>
   <button data-tab="resumo"><span>📊</span>Resumo</button>
-  <button data-tab="metas"><span>🎯</span>Metas</button>
+  <button data-tab="mercado"><span>🛒</span>Mercado</button>
+  <button data-tab="contas"><span>📄</span>Contas</button>
   <button data-tab="ajustar"><span>⚙️</span>Ajustar</button>
 </nav>
 
@@ -197,15 +217,48 @@ const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
 const nid=()=>Math.random().toString(36).slice(2,9);
 const fmt=(d,o)=>new Intl.DateTimeFormat('pt-BR',o).format(d);
-const COLORS=['#B8336A','#F28DB5','#FFD60A','#4CD964','#FFB38A','#C9A7EB','#7FD1B9','#FF6B8B','#E9D8A6'];
+const COLORS=['#B8336A','#F28DB5','#FFD60A','#8ECAE6','#4CD964','#FFB38A','#C9A7EB','#7FD1B9','#FF6B8B','#E9D8A6'];
+const hexA=(h,a)=>{h=String(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`};
+const lum=h=>{h=String(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return (.299*((n>>16)&255)+.587*((n>>8)&255)+.114*(n&255))/255};
+const cycleKey=()=>{const d=new Date();let y=d.getFullYear(),m=d.getMonth();if(d.getDate()>=26){m++;if(m>11){m=0;y++}}return y+'-'+pad(m+1)};
 const NOME='Thaís';
 
 const DEF={v:2,areas:[],acts:[]};
 const DEF_GOALS=[{id:'leituras',emoji:'📚',title:'Leituras de 2027',target:0,unit:'livros lidos',ph:'Nome do livro…',items:[]}];
+const DEF_MERC=[
+ {id:'quinzenal',emoji:'🗓️',name:'Quinzenal',open:true,items:[
+  ['Luva (mercadinho)'],['Sabonetes'],['Papel higiênico'],['Café'],['Fermento de pão'],['Pipoca'],['Bolacha maisena'],['Bolacha água e sal'],['Leite em pó'],['Leite'],['Margarina','2'],['Cuscuz'],['Rap10'],['Tapioca'],['Pão de forma','2'],['Iogurte'],['Frios (só queijo)'],['Ovos'],['Requeijão light'],['Coca zero'],['Frango','6kg'],['Carne','6kg'],['Besteira (nuggets, pizza, salsicha…)'],['Doces'],['Vinagre','3'],['Macarrão'],['Creme de leite'],['Leite condensado'],['Molho de tomate'],['Orégano'],['Ketchup'],['Legume enlatado'],['Cenoura, repolho e couve'],['Batata']
+ ]},
+ {id:'limpeza',emoji:'🧽',name:'Limpeza da casa',open:true,items:[
+  ['Esponja'],['Bombril'],['Duramax'],['Saquinhos'],['Papel toalha'],['Papel filme'],['Papel manteiga'],['Papel alumínio'],['Inseticida'],['Detergente'],['Cheiro de casa'],['Sabão em pó'],['Amaciante'],['Vanish/Tixan Branco'],['Álcool'],['Desinfetante'],['Cloro'],['Gel sanitário']
+ ]},
+ {id:'higiene',emoji:'🧴',name:'Higiene do corpo',open:true,items:[
+  ['Pasta de dente'],['Gilete'],['Desodorante Euller'],['Shampoo Euller'],['Escova de dente'],['Sabonete de mão'],['Sabonete de bebê']
+ ]},
+ {id:'alimentos',emoji:'🫘',name:'Alimentos',open:true,items:[
+  ['Arroz'],['Feijão'],['Farinha de trigo'],['Óleo'],['Sal'],['Açúcar'],['Chocolate em pó'],['Parmesão ralado'],['Aveia'],['Mostarda e mel'],['Cheddar light']
+ ]},
+ {id:'cafe',emoji:'☕',name:'Café',open:true,items:[
+  ['Fermento de bolo'],['Pão de queijo'],['Sucos'],['Água tônica'],['Miojo/cup'],['Frios'],['Adoçante'],['Café solúvel'],['Chantilly']
+ ]},
+ {id:'frutas',emoji:'🍓',name:'Frutas e Vegetais',open:true,items:[
+  ['Enlatados (reserva)'],['Alho e cebola'],['Orégano'],['Frutas (banana e laranja)'],['Tomate italiano','5un (600g)'],['Repolho'],['Alho'],['Cebola'],['Salada escura']
+ ]}
+].map(s=>({...s,items:s.items.map(([text,qty])=>({id:nid(),text,qty:qty||'',got:false}))}));
+const DEF_CONTAS=[
+ {id:nid(),name:'Fatura pessoal',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Fatura business',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Faculdade',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Psicóloga',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Energia da casa (boleto no e-mail)',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Transferir pro Euller (guardar dinheiro)',day:5,auto:false,paidMonth:''},
+ {id:nid(),name:'Internet',day:5,auto:true,paidMonth:''},
+ {id:nid(),name:'Imposto',day:5,auto:true,paidMonth:''}
+];
 /* atualiza dados salvos na versão 1 para a organização nova */
 function migrate(c){
  if(!c)return false;
- if((c.v||1)>=2)return migrate3(c);
+ if((c.v||1)>=2)return migrate3(c)|migrate4(c);
  const A=id=>c.areas.find(a=>a.id===id),X=id=>c.acts.find(a=>a.id===id);
  if(X('acordar'))X('acordar').area='int';
  ['mfacial','mabd'].forEach(i=>{if(X(i))X(i).area='fis'});
@@ -217,6 +270,7 @@ function migrate(c){
  const ox=DEF.acts.map(a=>a.id);c.acts.sort((a,b)=>(ox.includes(a.id)?ox.indexOf(a.id):999)-(ox.includes(b.id)?ox.indexOf(b.id):999));
  c.v=2;migrate3(c);return true}
 function migrate3(c){if((c.v||1)>=3)return false;const e=c.areas.find(a=>a.id==='ema');if(e&&(e.emoji==='🥤'||e.emoji==='🥛'))e.emoji='💧';c.v=3;return true}
+function migrate4(c){if((c.v||1)>=4)return false;const e=c.areas.find(a=>a.id==='ema');if(e)e.color='#8ECAE6';c.v=4;return true}
 
 /* ---------- estado e salvamento ---------- */
 const LS='rotina-pessoal-v1';
@@ -224,6 +278,8 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
 if(!S||!S.cfg)S={cfg:JSON.parse(JSON.stringify(DEF)),logs:{}};
 if(!Array.isArray(S.goals))S.goals=JSON.parse(JSON.stringify(DEF_GOALS));
+if(!Array.isArray(S.mercado))S.mercado=JSON.parse(JSON.stringify(DEF_MERC));
+if(!Array.isArray(S.contas))S.contas=JSON.parse(JSON.stringify(DEF_CONTAS));
 const migLocal=migrate(S.cfg);
 /* sincronização com o Google Drive (Apps Script) */
 const API='https://script.google.com/macros/s/AKfycbySUurF0DpaU7VWsnuv5umK-9DMCRVkwDYhdt5ag9wH2YA82F9SrMBw3cJTnIqfiEnuqA/exec';
@@ -238,17 +294,25 @@ function syncHTML(){
 async function call(o){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o,nome:login.nome,codigo:login.codigo})});
  return r.json()}
-const pack=()=>({v:3,cfg:S.cfg,logs:S.logs,goals:S.goals});
+const pack=()=>({v:3,cfg:S.cfg,logs:S.logs,goals:S.goals,mercado:S.mercado,contas:S.contas});
 function adopt(d){
  if(!d||!d.cfg)return;
- S={cfg:JSON.parse(JSON.stringify(d.cfg)),logs:JSON.parse(JSON.stringify(d.logs||{})),goals:Array.isArray(d.goals)?JSON.parse(JSON.stringify(d.goals)):JSON.parse(JSON.stringify(DEF_GOALS))};
- if(migrate(S.cfg))markDirty('cfg')}
+ const prevM=(S&&Array.isArray(S.mercado))?S.mercado:null,prevC=(S&&Array.isArray(S.contas))?S.contas:null;
+ const hadM=Array.isArray(d.mercado),hadC=Array.isArray(d.contas);
+ S={cfg:JSON.parse(JSON.stringify(d.cfg)),logs:JSON.parse(JSON.stringify(d.logs||{})),goals:Array.isArray(d.goals)?JSON.parse(JSON.stringify(d.goals)):JSON.parse(JSON.stringify(DEF_GOALS)),
+  mercado:hadM?JSON.parse(JSON.stringify(d.mercado)):(prevM&&prevM.length?prevM:JSON.parse(JSON.stringify(DEF_MERC))),
+  contas:hadC?JSON.parse(JSON.stringify(d.contas)):(prevC&&prevC.length?prevC:JSON.parse(JSON.stringify(DEF_CONTAS)))};
+ if(migrate(S.cfg))markDirty('cfg');
+ if(!hadM&&S.mercado.length)markDirty('mercado');
+ if(!hadC&&S.contas.length)markDirty('contas')}
 function merge(server,keys){
  if(!server||!server.cfg)return;
  const L=S;adopt(server);
  if(keys.has('cfg'))S.cfg=L.cfg;
  if(keys.has('metas'))S.goals=L.goals;
- for(const k of keys){if(k==='cfg'||k==='metas')continue;S.logs[k]={...(S.logs[k]||{}),...(L.logs[k]||{})};
+ if(keys.has('mercado'))S.mercado=L.mercado;
+ if(keys.has('contas'))S.contas=L.contas;
+ for(const k of keys){if(k==='cfg'||k==='metas'||k==='mercado'||k==='contas')continue;S.logs[k]={...(S.logs[k]||{}),...(L.logs[k]||{})};
 }}
 function markDirty(k){dirty.add(k);persistLocal();clearTimeout(timer);timer=setTimeout(flush,1200);if(login)setSync('save')}
 async function flush(){
@@ -348,7 +412,7 @@ let tab='hoje',sel=tk(),per='sem',off=0;
 const app=$('#app');
 function render(){
  fixTabs();
- app.innerHTML=tab==='hoje'?hoje():tab==='metas'?metas():tab==='resumo'?resumo():ajustar();hidratar()}
+ app.innerHTML=tab==='hoje'?hoje():tab==='resumo'?resumo():tab==='mercado'?mercadoView():tab==='contas'?contasView():ajustar();hidratar()}
 
 function ringSVG(p){const c=2*Math.PI*19;return `<svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="#2C2C2E" stroke-width="6"/><circle cx="23" cy="23" r="19" fill="none" stroke="#FFD60A" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 23 23)"/></svg>`}
 
@@ -424,9 +488,13 @@ function resumo(){
  if(per==='mes'){
   const first=parse(P.from),lead=(first.getDay()+6)%7,daily=acts().filter(a=>a.type==='d'),t=tk();
   let cal=['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead);
-  for(let i=1;i<=P.days;i++){const k=key(new Date(first.getFullYear(),first.getMonth(),i));const n=daily.filter(a=>V(k,a.id)===1).length;const p=daily.length?n/daily.length:0;
-   cal+=`<span class="c ${k>t?'f':''}" style="${p?`background:rgba(255,214,10,${.18+p*.82});color:${p>.55?'#000':'#F5F5F7'}`:''}" title="${n} feitas">${i}</span>`}
-  h+=`<div class="card"><h3>Dias do mês</h3><div class="cal">${cal}</div><p class="note">Quanto mais amarelo, mais atividades feitas no dia.</p></div>`}
+  for(let i=1;i<=P.days;i++){const k=key(new Date(first.getFullYear(),first.getMonth(),i));
+   let best=null,bestN=0,total=0;
+   for(const ar of areas()){const n=acts().filter(a=>a.area===ar.id&&a.type==='d'&&V(k,a.id)===1).length;total+=n;if(n>bestN){bestN=n;best=ar}}
+   const p=daily.length?total/daily.length:0;
+   const bg=best?`background:${hexA(best.color,.5+p*.45)};color:${lum(best.color)>.62?'#1a1a1a':'#fff'}`:'';
+   cal+=`<span class="c ${k>t?'f':''}" style="${bg}" title="${esc(best?best.name+' · ':'')}${total} feitas">${i}</span>`}
+  h+=`<div class="card"><h3>Dias do mês</h3><div class="cal">${cal}</div><p class="note">A cor de cada dia mostra a área que você mais cuidou naquele dia 💛</p></div>`}
  return h}
 
 function ajustar(){
@@ -567,6 +635,83 @@ function fotosSheet(ar){
   if(ok){fotosSheet(ar);toast(ok>1?`${ok} fotos salvas 💖`:'Foto salva 💖')}};
 }
 
+/* ---------- mercado ---------- */
+function mercadoView(){
+ let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Mercado 🛒</h1><p class="note" style="margin:0 4px 12px">Marque o que acabou e você precisa comprar. Toque no nome do setor pra minimizar. A quantidade/peso do lado é opcional 💛</p>
+ <form class="msearch" data-msearch><input class="in" placeholder="Acabou algo? Digite pra marcar rápido…" maxlength="40" aria-label="Marcar item que acabou"><button class="pl" type="submit" aria-label="Marcar que acabou">✓</button></form>`;
+ if(!S.mercado.length)h+=`<div class="card empty">Sua lista está vazia.<br>Crie um setor ali embaixo ✨</div>`;
+ for(const sec of S.mercado){
+  const got=sec.items.filter(i=>i.got).length,aberto=sec.open!==false;
+  h+=`<section class="area msec"><div class="ah ms-h"><button class="ms-tog${got?' full':''}" data-msec="${esc(sec.id)}" aria-expanded="${aberto}"><span class="ms-chev ${aberto?'o':''}">›</span><h2>${esc(sec.emoji)} ${esc(sec.name)}</h2><span>${got?got+' na lista':''}</span></button><button class="ed" data-msecedit="${esc(sec.id)}" aria-label="Editar setor ${esc(sec.name)}">✎</button></div>`;
+  if(aberto){h+=`<div class="group">`;
+   for(const it of sec.items){
+    h+=`<div class="row mrow s${it.got?1:0}"><button class="ck mck" data-mitem="${esc(sec.id)}|${esc(it.id)}" aria-label="${esc(it.text)}: ${it.got?'pego':'a pegar'}"></button><span class="tx mtx"><b>${esc(it.text)}</b></span><input class="mq" maxlength="12" placeholder="qtd/g" value="${esc(it.qty||'')}" data-mqty="${esc(sec.id)}|${esc(it.id)}" aria-label="Quantidade ou peso de ${esc(it.text)}"><button class="ed" data-mitemedit="${esc(sec.id)}|${esc(it.id)}" aria-label="Editar ${esc(it.text)}">✎</button></div>`}
+   h+=`<form class="addit" data-madd="${esc(sec.id)}"><input class="in" placeholder="Adicionar item…" maxlength="60" aria-label="Adicionar em ${esc(sec.name)}"><button class="pl" type="submit" aria-label="Adicionar">＋</button></form></div>`}
+  h+=`</section>`}
+ h+=`<button class="btn y" data-mnewsec>＋ Novo setor</button>`;
+ if(S.mercado.some(s=>s.items.some(i=>i.got)))h+=`<button class="btn" data-mreset>🛒 Fiz a compra — resetar lista</button>`;
+ return h}
+function mResetSheet(){
+ const marcados=[];S.mercado.forEach(s=>s.items.forEach(i=>{if(i.got)marcados.push([s,i])}));
+ if(!marcados.length){toast('Nada marcado pra resetar');return}
+ open(`<h3>Fiz a compra 🛒</h3><p class="note" style="margin:0 0 10px">Isso desmarca tudo. Se faltou comprar alguma coisa, marque aqui pra ela continuar na lista.</p>
+ <div class="group">${marcados.map(([s,i])=>`<label class="row mrow" style="cursor:pointer"><input type="checkbox" class="rk" data-keep="${esc(i.id)}"><span class="tx mtx"><b>${esc(i.text)}</b><small>${esc(s.emoji)} ${esc(s.name)}</small></span></label>`).join('')}</div>
+ <button class="btn y" type="button" id="mrgo">Resetar lista</button><button class="btn" type="button" id="cx">Cancelar</button>`);
+ $('#cx').onclick=close;
+ $('#mrgo').onclick=()=>{const keep=new Set([...sheet.querySelectorAll('.rk:checked')].map(c=>c.dataset.keep));
+  S.mercado.forEach(s=>s.items.forEach(i=>{if(i.got&&!keep.has(i.id))i.got=false}));
+  markDirty('mercado');close();render();toast(keep.size?`Lista resetada — ${keep.size} mantido${keep.size>1?'s':''} na lista 🛒`:'Lista resetada 🛒')}}
+function mSecSheet(sec){
+ const isNew=!sec;sec=sec||{id:nid(),emoji:'🛒',name:'',open:true,items:[]};
+ open(`<h3>${isNew?'Novo setor':'Editar setor'}</h3><form id="fms">
+ <div class="duo"><div><label class="f" for="mse">Emoji</label><input class="in" id="mse" maxlength="4" value="${esc(sec.emoji)}" style="text-align:center;font-size:24px"></div>
+ <div><label class="f" for="msn">Nome do setor</label><input class="in" id="msn" required maxlength="40" value="${esc(sec.name)}" placeholder="Ex.: Limpeza da casa"></div></div>
+ <button class="btn y" type="submit">Salvar</button>${isNew?'':`<button class="btn danger" type="button" id="del">Excluir setor${sec.items.length?` e ${sec.items.length} ${sec.items.length>1?'itens':'item'}`:''}</button>`}<button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ $('#cx').onclick=close;
+ const del=$('#del');if(del)del.onclick=()=>{if(del.dataset.sure){S.mercado=S.mercado.filter(x=>x.id!==sec.id);markDirty('mercado');close();render();toast('Setor excluído')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fms').onsubmit=e=>{e.preventDefault();const name=$('#msn').value.trim();if(!name)return;
+  const o={...sec,name,emoji:$('#mse').value.trim()||'🛒'};
+  const i=S.mercado.findIndex(x=>x.id===sec.id);if(i>=0)S.mercado[i]=o;else S.mercado.push(o);
+  markDirty('mercado');close();render();toast(isNew?'Setor criado 💖':'Salvo ✨')}}
+function mItemSheet(s,it){
+ open(`<h3>Editar item</h3><form id="fmi">
+ <label class="f" for="mit">Item</label><input class="in" id="mit" required maxlength="60" value="${esc(it.text)}">
+ <label class="f" for="miq">Quantidade (opcional)</label><input class="in" id="miq" maxlength="10" value="${esc(it.qty||'')}" placeholder="Ex.: 2, 6kg…">
+ <button class="btn y" type="submit">Salvar</button><button class="btn danger" type="button" id="del">Excluir item</button><button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ $('#cx').onclick=close;
+ const del=$('#del');del.onclick=()=>{if(del.dataset.sure){s.items=s.items.filter(x=>x.id!==it.id);markDirty('mercado');close();render();toast('Item excluído')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fmi').onsubmit=e=>{e.preventDefault();const t=$('#mit').value.trim();if(!t)return;it.text=t;it.qty=$('#miq').value.trim();markDirty('mercado');close();render()}}
+
+/* ---------- contas ---------- */
+function contasView(){
+ const mkey=cycleKey();
+ let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Contas</h1><p class="note" style="margin:0 4px 14px">Suas contas do mês, agrupadas pelo dia do vencimento. Toque no círculo quando pagar 💛 As automáticas já vêm com ⚡.</p>`;
+ if(!S.contas.length)h+=`<div class="card empty">Nenhuma conta ainda.<br>Adicione a primeira ali embaixo ✨</div>`;
+ const days=[...new Set(S.contas.map(c=>c.day))].sort((a,b)=>a-b);
+ for(const day of days){
+  const list=S.contas.filter(c=>c.day===day),pagas=list.filter(c=>c.auto||c.paidMonth===mkey).length,full=pagas===list.length;
+  h+=`<section class="area"><div class="ah"><h2>🗓️ Dia ${day}</h2><span style="${full?'color:var(--y)':''}">${pagas}/${list.length}${full?' ✓':''}</span></div><div class="group">`;
+  for(const c of list){const pago=c.auto||c.paidMonth===mkey;
+   h+=`<div class="row mrow s${pago?1:0}"><button class="ck mck" data-conta="${esc(c.id)}" aria-label="${esc(c.name)}: ${pago?'paga':'a pagar'}"${c.auto?' disabled style="opacity:.85"':''}></button><span class="tx mtx"><b>${esc(c.name)}</b></span>${c.auto?'<span class="tag auto">⚡ Automático</span>':''}<button class="ed" data-contaedit="${esc(c.id)}" aria-label="Editar ${esc(c.name)}">✎</button></div>`}
+  h+=`</div></section>`}
+ h+=`<button class="btn y" data-newconta>＋ Nova conta</button>`;
+ return h}
+function contaSheet(c){
+ const isNew=!c;c=c||{id:nid(),name:'',day:5,auto:false,paidMonth:''};
+ open(`<h3>${isNew?'Nova conta':'Editar conta'}</h3><form id="fct">
+ <label class="f" for="ctn">Nome da conta</label><input class="in" id="ctn" required maxlength="60" value="${esc(c.name)}" placeholder="Ex.: Fatura pessoal">
+ <label class="f" for="ctd">Dia do vencimento</label><input class="in" id="ctd" type="number" inputmode="numeric" min="1" max="31" value="${c.day||5}">
+ <label class="f">Pagamento automático?</label><div class="seg" role="group"><button type="button" data-au="1" aria-pressed="${c.auto}">⚡ Sim</button><button type="button" data-au="0" aria-pressed="${!c.auto}">Pago eu mesma</button></div>
+ <button class="btn y" type="submit">Salvar</button>${isNew?'':'<button class="btn danger" type="button" id="del">Excluir conta</button>'}<button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ let auto=!!c.auto;
+ sheet.querySelectorAll('[data-au]').forEach(b=>b.onclick=()=>{auto=b.dataset.au==='1';sheet.querySelectorAll('[data-au]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ $('#cx').onclick=close;
+ const del=$('#del');if(del)del.onclick=()=>{if(del.dataset.sure){S.contas=S.contas.filter(x=>x.id!==c.id);markDirty('contas');close();render();toast('Conta excluída')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fct').onsubmit=e=>{e.preventDefault();const name=$('#ctn').value.trim();if(!name)return;
+  const o={...c,name,day:Math.min(31,Math.max(1,parseInt($('#ctd').value)||5)),auto};
+  const i=S.contas.findIndex(x=>x.id===c.id);if(i>=0)S.contas[i]=o;else S.contas.push(o);
+  markDirty('contas');close();render();toast(isNew?'Conta criada 💖':'Salvo ✨')}}
+
 /* ---------- toques ---------- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||sheet.contains(b)&&!b.dataset.copy)return;
@@ -598,6 +743,26 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-restore')){open(`<h3>Restaurar cópia</h3><p class="note">Cole aqui a cópia de segurança. Ela substitui os dados atuais.</p><textarea class="in" id="rs" placeholder="Cole aqui…"></textarea><p class="note" id="rm" style="color:var(--wl)"></p><button class="btn y" type="button" id="ok">Restaurar</button><button class="btn" type="button" id="cx">Cancelar</button>`);
   $('#cx').onclick=close;$('#ok').onclick=()=>{try{const o=JSON.parse($('#rs').value);if(!o.cfg||!Array.isArray(o.cfg.areas)||!Array.isArray(o.cfg.acts))throw 0;S={cfg:o.cfg,logs:o.logs||{},goals:Array.isArray(o.goals)?o.goals:S.goals};migrate(S.cfg);markDirty('cfg');markDirty('metas');Object.keys(S.logs).forEach(k=>markDirty(k));close();render();toast('Dados restaurados 💖')}catch(err){$('#rm').textContent='Essa cópia não parece válida. Confira se colou o texto inteiro.'}};return}
 });
+/* toques do mercado e das contas */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||sheet.contains(b))return;const D=b.dataset;
+ if(D.msec){const s=S.mercado.find(x=>x.id===D.msec);if(s){s.open=!(s.open!==false);markDirty('mercado');render()}return}
+ if(D.mitem){const[sid,iid]=D.mitem.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);if(it){it.got=!it.got;markDirty('mercado');render()}return}
+ if(D.msecedit){mSecSheet(S.mercado.find(x=>x.id===D.msecedit));return}
+ if(D.mitemedit){const[sid,iid]=D.mitemedit.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);if(it)mItemSheet(s,it);return}
+ if(b.hasAttribute('data-mnewsec')){mSecSheet(null);return}
+ if(b.hasAttribute('data-mreset')){mResetSheet();return}
+ if(D.conta){const c=S.contas.find(x=>x.id===D.conta);if(c&&!c.auto){const mkey=cycleKey();c.paidMonth=c.paidMonth===mkey?'':mkey;markDirty('contas');render()}return}
+ if(D.contaedit){contaSheet(S.contas.find(x=>x.id===D.contaedit));return}
+ if(b.hasAttribute('data-newconta')){contaSheet(null);return}
+});
+document.addEventListener('input',e=>{const inp=e.target.closest('input[data-mqty]');if(!inp)return;
+ const[sid,iid]=inp.dataset.mqty.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);
+ if(it){it.qty=inp.value;markDirty('mercado')}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-madd]');if(!f)return;e.preventDefault();
+ const s=S.mercado.find(x=>x.id===f.dataset.madd);const inp=f.querySelector('input');const t=inp.value.trim();if(!s||!t)return;
+ s.items.push({id:nid(),text:t,qty:'',got:false});markDirty('mercado');render();
+ const nf=document.querySelector(`form[data-madd="${CSS.escape(s.id)}"] input`);if(nf)nf.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&veil.classList.contains('on'))close()});
 /* corrige aria-current das abas */
 const fixTabs=()=>document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
