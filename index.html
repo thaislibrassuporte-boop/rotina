@@ -177,6 +177,9 @@ textarea.in{min-height:120px;font-size:14px}
 .msearch{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:5px 6px 5px 14px;margin:0 2px 14px}
 .msearch .in{background:transparent;border:0;flex:1;min-height:46px;font-size:15px;padding:0}
 .rk{width:24px;height:24px;flex:none;accent-color:var(--wl)}
+.alert{font-size:15px;flex:none;line-height:1}
+.mrow.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,100%{background:rgba(232,112,154,.10)}25%{background:rgba(255,214,10,.4)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:480px){.donut{grid-template-columns:minmax(0,1fr);justify-items:center}.donut .leg{width:100%}}
 @media (max-width:380px){h1{font-size:30px}}
@@ -466,35 +469,36 @@ function period(){
  const lab=fmt(m,{month:'long',year:'numeric'});
  return{from:key(m),to:key(e),days:e.getDate(),lab:lab[0].toUpperCase()+lab.slice(1),sub:off===0?'Este mês':''}}
 
+function focusByDays(from,to){
+ const tally={},dayColor={},s=parse(from),e=parse(to);
+ for(let d=new Date(s);d<=e;d=addD(d,1)){const k=key(d);
+  let best=null,bestN=0;
+  for(const ar of areas()){const n=acts().filter(a=>a.area===ar.id&&a.type==='d'&&V(k,a.id)===1).length;if(n>bestN){bestN=n;best=ar}}
+  if(best){tally[best.id]=(tally[best.id]||0)+1;dayColor[k]=best.id}}
+ return{tally,dayColor}}
 function resumo(){
- const P=period(),scale=P.days/7;
- const rows=areas().map(ar=>{
-  const list=acts().filter(a=>a.area===ar.id);
-  const items=list.map(a=>{const c=count(a.id,P.from,P.to);const meta=a.type==='d'?Math.max(1,Math.round(a.meta*scale)):Math.max(1,Math.round(P.days/a.every));return{a,...c,meta}});
-  const done=items.reduce((s,i)=>s+i.done,0);
-  const dm=items.filter(i=>i.a.type==='d');const mt=dm.reduce((s,i)=>s+i.meta,0);const got=dm.reduce((s,i)=>s+Math.min(i.done,i.meta),0);
-  return{ar,items,done,pct:mt?got/mt:0,mt}}).filter(r=>r.items.length);
- const total=rows.reduce((s,r)=>s+r.done,0);
- let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Resumo</h1>
- <div class="seg" role="group" aria-label="Período"><button data-per="sem" aria-pressed="${per==='sem'}">Semana</button><button data-per="mes" aria-pressed="${per==='mes'}">Mês</button></div>
- <div class="daynav"><button data-off="-1" aria-label="Período anterior">‹</button><span class="sp" style="text-align:center"><b>${esc(P.lab)}</b><br><span style="color:var(--mute);font-size:13px">${esc(P.sub)}</span></span><button data-off="1" aria-label="Próximo período" ${off>=0?'disabled style="opacity:.3"':''}>›</button></div>`;
- if(!total){return h+`<div class="card empty">Ainda não tem marcações ${per==='sem'?'nesta semana':'neste mês'}.<br>Marque suas atividades na aba Hoje e o gráfico aparece aqui ✨</div>`}
- const top=[...rows].sort((a,b)=>b.done-a.done)[0];
- let acc=0;const C=2*Math.PI*15.915;
- const arcs=rows.filter(r=>r.done).map(r=>{const f=r.done/total;const s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${esc(r.ar.color)}" stroke-width="6" stroke-dasharray="${f*100-0.6} ${100-f*100+0.6}" stroke-dashoffset="${25-acc*100}"/>`;acc+=f;return s}).join('');
- h+=`<div class="card"><p class="lead">${per==='sem'?'Sua semana':'Seu mês'} foi mais voltad${per==='sem'?'a':'o'} para ${esc(top.ar.emoji)} ${esc(top.ar.name)}</p>
- <div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="Divisão das atividades feitas por área"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#2C2C2E" stroke-width="6"/>${arcs}<text x="21" y="21" text-anchor="middle" fill="#F5F5F7" font-size="8" font-weight="700">${total}</text><text x="21" y="27" text-anchor="middle" fill="#9A9AA0" font-size="3.6">feitas</text></svg>
- <div class="leg">${rows.map(r=>`<div><i style="background:${esc(r.ar.color)}"></i>${esc(r.ar.emoji)} ${esc(r.ar.name)}<b>${Math.round(r.done/total*100)}%</b></div>`).join('')}</div></div></div>`;
- if(per==='mes'){
-  const first=parse(P.from),lead=(first.getDay()+6)%7,daily=acts().filter(a=>a.type==='d'),t=tk();
-  let cal=['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead);
-  for(let i=1;i<=P.days;i++){const k=key(new Date(first.getFullYear(),first.getMonth(),i));
-   let best=null,bestN=0,total=0;
-   for(const ar of areas()){const n=acts().filter(a=>a.area===ar.id&&a.type==='d'&&V(k,a.id)===1).length;total+=n;if(n>bestN){bestN=n;best=ar}}
-   const p=daily.length?total/daily.length:0;
-   const bg=best?`background:${hexA(best.color,.5+p*.45)};color:${lum(best.color)>.62?'#1a1a1a':'#fff'}`:'';
-   cal+=`<span class="c ${k>t?'f':''}" style="${bg}" title="${esc(best?best.name+' · ':'')}${total} feitas">${i}</span>`}
-  h+=`<div class="card"><h3>Dias do mês</h3><div class="cal">${cal}</div><p class="note">A cor de cada dia mostra a área que você mais cuidou naquele dia 💛</p></div>`}
+ const t=today(),aById=id=>areas().find(a=>a.id===id);
+ const wkM=monday(t),wkE=addD(wkM,6),wk=focusByDays(key(wkM),key(wkE));
+ const mM=new Date(t.getFullYear(),t.getMonth(),1),mE=new Date(t.getFullYear(),t.getMonth()+1,0),mo=focusByDays(key(mM),key(mE));
+ const wkDays=Object.values(wk.tally).reduce((s,n)=>s+n,0),moDays=Object.values(mo.tally).reduce((s,n)=>s+n,0);
+ let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Resumo</h1>`;
+ if(!wkDays&&!moDays){return h+`<div class="card empty">Ainda não tem marcações.<br>Marque suas atividades na aba Hoje e o resumo aparece aqui ✨</div>`}
+ if(wkDays){
+  const wkSorted=Object.keys(wk.tally).sort((a,b)=>wk.tally[b]-wk.tally[a]),top=aById(wkSorted[0]);
+  let acc=0;const arcs=wkSorted.map(id=>{const ar=aById(id),f=wk.tally[id]/wkDays,s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${esc(ar.color)}" stroke-width="6" stroke-dasharray="${f*100-0.6} ${100-f*100+0.6}" stroke-dashoffset="${25-acc*100}"/>`;acc+=f;return s}).join('');
+  h+=`<div class="card"><p class="lead">Sua semana foi mais voltada para ${esc(top.emoji)} ${esc(top.name)}</p>
+  <div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="Divisão da semana por área"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#2C2C2E" stroke-width="6"/>${arcs}</svg>
+  <div class="leg">${areas().map(ar=>`<div><i style="background:${esc(ar.color)}"></i>${esc(ar.emoji)} ${esc(ar.name)}</div>`).join('')}</div></div></div>`;
+ }else h+=`<div class="card"><p class="lead">Esta semana ainda não tem marcações 💛</p></div>`;
+ const lead=(mM.getDay()+6)%7,t2=tk();
+ let cal=['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead);
+ for(let i=1;i<=mE.getDate();i++){const dt=new Date(mM.getFullYear(),mM.getMonth(),i),k=key(dt),id=mo.dayColor[k],ar=id?aById(id):null;
+  const bg=ar?`background:${esc(ar.color)};color:${lum(ar.color)>.62?'#1a1a1a':'#fff'}`:'';
+  cal+=`<span class="c ${k>t2?'f':''}" style="${bg}" title="${esc(ar?ar.name:'')}">${i}</span>`}
+ h+=`<div class="card"><h3>Dias do mês</h3><div class="cal">${cal}</div><p class="note">Cada dia tem a cor da área que você mais cuidou nele 💛</p>`;
+ if(moDays){const moTop=aById(Object.keys(mo.tally).sort((a,b)=>mo.tally[b]-mo.tally[a])[0]);
+  h+=`<p class="lead" style="margin:14px 0 2px">Seu mês foi mais voltado para ${esc(moTop.emoji)} ${esc(moTop.name)}</p>`}
+ h+=`</div>`;
  return h}
 
 function ajustar(){
@@ -645,7 +649,7 @@ function mercadoView(){
   h+=`<section class="area msec"><div class="ah ms-h"><button class="ms-tog${got?' full':''}" data-msec="${esc(sec.id)}" aria-expanded="${aberto}"><span class="ms-chev ${aberto?'o':''}">›</span><h2>${esc(sec.emoji)} ${esc(sec.name)}</h2><span>${got?got+' na lista':''}</span></button><button class="ed" data-msecedit="${esc(sec.id)}" aria-label="Editar setor ${esc(sec.name)}">✎</button></div>`;
   if(aberto){h+=`<div class="group">`;
    for(const it of sec.items){
-    h+=`<div class="row mrow s${it.got?1:0}"><button class="ck mck" data-mitem="${esc(sec.id)}|${esc(it.id)}" aria-label="${esc(it.text)}: ${it.got?'pego':'a pegar'}"></button><span class="tx mtx"><b>${esc(it.text)}</b></span><input class="mq" maxlength="12" placeholder="qtd/g" value="${esc(it.qty||'')}" data-mqty="${esc(sec.id)}|${esc(it.id)}" aria-label="Quantidade ou peso de ${esc(it.text)}"><button class="ed" data-mitemedit="${esc(sec.id)}|${esc(it.id)}" aria-label="Editar ${esc(it.text)}">✎</button></div>`}
+    h+=`<div class="row mrow s${it.got?1:0}" id="mi-${esc(it.id)}"><button class="ck mck" data-mitem="${esc(sec.id)}|${esc(it.id)}" aria-label="${esc(it.text)}: ${it.got?'faltando':'tenho'}"></button><span class="tx mtx"><b>${esc(it.text)}</b></span>${it.got?'<span class="alert" title="Faltando">⚠️</span>':''}<input class="mq" maxlength="12" placeholder="qtd/g" value="${esc(it.qty||'')}" data-mqty="${esc(sec.id)}|${esc(it.id)}" aria-label="Quantidade ou peso de ${esc(it.text)}"><button class="ed" data-mitemedit="${esc(sec.id)}|${esc(it.id)}" aria-label="Editar ${esc(it.text)}">✎</button></div>`}
    h+=`<form class="addit" data-madd="${esc(sec.id)}"><input class="in" placeholder="Adicionar item…" maxlength="60" aria-label="Adicionar em ${esc(sec.name)}"><button class="pl" type="submit" aria-label="Adicionar">＋</button></form></div>`}
   h+=`</section>`}
  h+=`<button class="btn y" data-mnewsec>＋ Novo setor</button>`;
@@ -763,6 +767,24 @@ document.addEventListener('submit',e=>{const f=e.target.closest('form[data-madd]
  const s=S.mercado.find(x=>x.id===f.dataset.madd);const inp=f.querySelector('input');const t=inp.value.trim();if(!s||!t)return;
  s.items.push({id:nid(),text:t,qty:'',got:false});markDirty('mercado');render();
  const nf=document.querySelector(`form[data-madd="${CSS.escape(s.id)}"] input`);if(nf)nf.focus()});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-msearch]');if(!f)return;e.preventDefault();
+ const inp=f.querySelector('input');const raw=(inp.value||'').trim();if(!raw)return;const q=raw.toLowerCase();
+ const hits=[];S.mercado.forEach(s=>s.items.forEach(i=>{if(i.text.toLowerCase().includes(q))hits.push([s,i])}));
+ if(hits.length){hits.forEach(([s,i])=>{s.open=true;i.got=true});markDirty('mercado');inp.value='';render();
+  const el=document.getElementById('mi-'+hits[0][1].id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
+  toast(hits.length===1?`"${hits[0][1].text}" marcado como faltando ⚠️`:`${hits.length} itens marcados como faltando ⚠️`)}
+ else mAddSheet(raw)});
+function mAddSheet(name){
+ if(!S.mercado.length){toast('Crie um setor primeiro 💛');return}
+ open(`<h3>Adicionar à lista</h3><p class="note" style="margin:0 0 10px">"${esc(name)}" não está na lista ainda. Em qual setor você quer adicionar?</p>
+ <label class="f" for="ain">Item</label><input class="in" id="ain" value="${esc(name)}" maxlength="60">
+ <label class="f" for="asec">Setor</label><select class="in" id="asec">${S.mercado.map(s=>`<option value="${esc(s.id)}">${esc(s.emoji)} ${esc(s.name)}</option>`).join('')}</select>
+ <button class="btn y" type="button" id="aok">Adicionar e marcar ⚠️</button><button class="btn" type="button" id="cx">Cancelar</button>`);
+ $('#cx').onclick=close;
+ $('#aok').onclick=()=>{const t=$('#ain').value.trim();if(!t)return;const s=S.mercado.find(x=>x.id===$('#asec').value);if(!s)return;
+  const it={id:nid(),text:t,qty:'',got:true};s.items.push(it);s.open=true;markDirty('mercado');close();render();
+  const el=document.getElementById('mi-'+it.id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
+  toast(`"${t}" adicionado e marcado ⚠️`)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&veil.classList.contains('on'))close()});
 /* corrige aria-current das abas */
 const fixTabs=()=>document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
