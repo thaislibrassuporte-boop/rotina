@@ -198,6 +198,7 @@ textarea.in{min-height:120px;font-size:14px}
   <button data-tab="resumo"><span>📊</span>Resumo</button>
   <button data-tab="mercado"><span>🛒</span>Mercado</button>
   <button data-tab="contas"><span>📄</span>Contas</button>
+  <button data-tab="dieta"><span>🥗</span>Dieta</button>
   <button data-tab="ajustar"><span>⚙️</span>Ajustar</button>
 </nav>
 
@@ -263,6 +264,11 @@ const DEF_CONTAS=[
  {id:nid(),name:'Internet',day:5,auto:true,paidMonth:''},
  {id:nid(),name:'Imposto',day:5,auto:true,paidMonth:''}
 ];
+const DEF_DIETA=[
+ {id:'ref1',emoji:'🍽️',name:'Primeira refeição',open:true,items:[]},
+ {id:'ref2',emoji:'🍽️',name:'Segunda refeição',open:true,items:[]},
+ {id:'ref3',emoji:'🍽️',name:'Terceira refeição',open:true,items:[]}
+];
 /* atualiza dados salvos na versão 1 para a organização nova */
 function migrate(c){
  if(!c)return false;
@@ -288,6 +294,8 @@ if(!S||!S.cfg)S={cfg:JSON.parse(JSON.stringify(DEF)),logs:{}};
 if(!Array.isArray(S.goals))S.goals=JSON.parse(JSON.stringify(DEF_GOALS));
 if(!Array.isArray(S.mercado))S.mercado=JSON.parse(JSON.stringify(DEF_MERC));
 if(!Array.isArray(S.contas))S.contas=JSON.parse(JSON.stringify(DEF_CONTAS));
+if(!Array.isArray(S.dieta))S.dieta=JSON.parse(JSON.stringify(DEF_DIETA));
+if(!Array.isArray(S.medidas))S.medidas=[];
 const migLocal=migrate(S.cfg);
 /* sincronização com o Google Drive (Apps Script) */
 const API='https://script.google.com/macros/s/AKfycbySUurF0DpaU7VWsnuv5umK-9DMCRVkwDYhdt5ag9wH2YA82F9SrMBw3cJTnIqfiEnuqA/exec';
@@ -302,17 +310,20 @@ function syncHTML(){
 async function call(o){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o,nome:login.nome,codigo:login.codigo})});
  return r.json()}
-const pack=()=>({v:3,cfg:S.cfg,logs:S.logs,goals:S.goals,mercado:S.mercado,contas:S.contas});
+const pack=()=>({v:3,cfg:S.cfg,logs:S.logs,goals:S.goals,mercado:S.mercado,contas:S.contas,dieta:S.dieta,medidas:S.medidas});
 function adopt(d){
  if(!d||!d.cfg)return;
- const prevM=(S&&Array.isArray(S.mercado))?S.mercado:null,prevC=(S&&Array.isArray(S.contas))?S.contas:null;
- const hadM=Array.isArray(d.mercado),hadC=Array.isArray(d.contas);
+ const prevM=(S&&Array.isArray(S.mercado))?S.mercado:null,prevC=(S&&Array.isArray(S.contas))?S.contas:null,prevD=(S&&Array.isArray(S.dieta))?S.dieta:null,prevMd=(S&&Array.isArray(S.medidas))?S.medidas:null;
+ const hadM=Array.isArray(d.mercado),hadC=Array.isArray(d.contas),hadD=Array.isArray(d.dieta),hadMd=Array.isArray(d.medidas);
  S={cfg:JSON.parse(JSON.stringify(d.cfg)),logs:JSON.parse(JSON.stringify(d.logs||{})),goals:Array.isArray(d.goals)?JSON.parse(JSON.stringify(d.goals)):JSON.parse(JSON.stringify(DEF_GOALS)),
   mercado:hadM?JSON.parse(JSON.stringify(d.mercado)):(prevM&&prevM.length?prevM:JSON.parse(JSON.stringify(DEF_MERC))),
-  contas:hadC?JSON.parse(JSON.stringify(d.contas)):(prevC&&prevC.length?prevC:JSON.parse(JSON.stringify(DEF_CONTAS)))};
+  contas:hadC?JSON.parse(JSON.stringify(d.contas)):(prevC&&prevC.length?prevC:JSON.parse(JSON.stringify(DEF_CONTAS))),
+  dieta:hadD?JSON.parse(JSON.stringify(d.dieta)):(prevD&&prevD.length?prevD:JSON.parse(JSON.stringify(DEF_DIETA))),
+  medidas:hadMd?JSON.parse(JSON.stringify(d.medidas)):(prevMd||[])};
  if(migrate(S.cfg))markDirty('cfg');
  if(!hadM&&S.mercado.length)markDirty('mercado');
- if(!hadC&&S.contas.length)markDirty('contas')}
+ if(!hadC&&S.contas.length)markDirty('contas');
+ if(!hadD&&S.dieta.length)markDirty('dieta')}
 function merge(server,keys){
  if(!server||!server.cfg)return;
  const L=S;adopt(server);
@@ -320,7 +331,9 @@ function merge(server,keys){
  if(keys.has('metas'))S.goals=L.goals;
  if(keys.has('mercado'))S.mercado=L.mercado;
  if(keys.has('contas'))S.contas=L.contas;
- for(const k of keys){if(k==='cfg'||k==='metas'||k==='mercado'||k==='contas')continue;S.logs[k]={...(S.logs[k]||{}),...(L.logs[k]||{})};
+ if(keys.has('dieta'))S.dieta=L.dieta;
+ if(keys.has('medidas'))S.medidas=L.medidas;
+ for(const k of keys){if(k==='cfg'||k==='metas'||k==='mercado'||k==='contas'||k==='dieta'||k==='medidas')continue;S.logs[k]={...(S.logs[k]||{}),...(L.logs[k]||{})};
 }}
 function markDirty(k){dirty.add(k);persistLocal();clearTimeout(timer);timer=setTimeout(flush,1200);if(login)setSync('save')}
 async function flush(){
@@ -420,7 +433,7 @@ let tab='hoje',sel=tk(),per='sem',off=0;
 const app=$('#app');
 function render(){
  fixTabs();
- app.innerHTML=tab==='hoje'?hoje():tab==='resumo'?resumo():tab==='mercado'?mercadoView():tab==='contas'?contasView():ajustar();hidratar()}
+ app.innerHTML=tab==='hoje'?hoje():tab==='resumo'?resumo():tab==='mercado'?mercadoView():tab==='contas'?contasView():tab==='dieta'?dietaView():ajustar();hidratar()}
 
 function ringSVG(p){const c=2*Math.PI*19;return `<svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="#2C2C2E" stroke-width="6"/><circle cx="23" cy="23" r="19" fill="none" stroke="#FFD60A" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 23 23)"/></svg>`}
 
@@ -723,6 +736,55 @@ function contaSheet(c){
   const i=S.contas.findIndex(x=>x.id===c.id);if(i>=0)S.contas[i]=o;else S.contas.push(o);
   markDirty('contas');close();render();toast(isNew?'Conta criada 💖':'Salvo ✨')}}
 
+/* ---------- dieta ---------- */
+function dietaView(){
+ let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Dieta 🥗</h1><p class="note" style="margin:0 4px 14px">Suas refeições. Toque no nome pra minimizar, no ✎ pra renomear, e vá anotando os itens de cada uma 💛</p>`;
+ if(!S.dieta.length)h+=`<div class="card empty">Nenhuma refeição ainda.<br>Crie a primeira ali embaixo ✨</div>`;
+ for(const m of S.dieta){
+  const aberto=m.open!==false;
+  h+=`<section class="area msec"><div class="ah ms-h"><button class="ms-tog" data-dmeal="${esc(m.id)}" aria-expanded="${aberto}"><span class="ms-chev ${aberto?'o':''}">›</span><h2>${esc(m.emoji)} ${esc(m.name)}</h2><span>${m.items.length?m.items.length+(m.items.length>1?' itens':' item'):''}</span></button><button class="ed" data-dmealedit="${esc(m.id)}" aria-label="Editar ${esc(m.name)}">✎</button></div>`;
+  if(aberto){h+=`<div class="group">`;
+   for(const it of m.items){h+=`<div class="row mrow"><span class="tx mtx"><b>${esc(it.text)}</b></span><button class="ed" data-ditemedit="${esc(m.id)}|${esc(it.id)}" aria-label="Editar item">✎</button></div>`}
+   h+=`<form class="addit" data-dadd="${esc(m.id)}"><input class="in" placeholder="Adicionar item…" maxlength="80" aria-label="Adicionar item em ${esc(m.name)}"><button class="pl" type="submit" aria-label="Adicionar">＋</button></form></div>`}
+  h+=`</section>`}
+ h+=`<button class="btn y" data-dnewmeal>＋ Nova refeição</button>`;
+ h+=`<div class="card" style="margin-top:6px"><div class="ah"><h2>📏 Medidas</h2></div>`;
+ if(!S.medidas.length)h+=`<p class="note" style="margin:2px 0 12px">Anote aqui, por mês, o que a sua nutri pede — do seu jeito — pra poder comparar depois.</p>`;
+ else for(const e of [...S.medidas].reverse())h+=`<div class="row mrow" style="align-items:flex-start"><span class="tx mtx"><b>${esc(e.label)}</b>${e.text?`<small style="white-space:pre-wrap">${esc(e.text)}</small>`:''}</span><button class="ed" data-mdedit="${esc(e.id)}" aria-label="Editar ${esc(e.label)}">✎</button></div>`;
+ h+=`<button class="btn y" data-mdnew style="margin-top:10px">＋ Nova medição</button></div>`;
+ return h}
+function medidaSheet(entry){
+ const isNew=!entry;entry=entry||{id:nid(),label:'',text:''};
+ open(`<h3>${isNew?'Nova medição':'Editar medição'}</h3><form id="fmd">
+ <label class="f" for="mdl">Quando (mês/data)</label><input class="in" id="mdl" required maxlength="30" value="${esc(entry.label)}" placeholder="Ex.: Dezembro 2026">
+ <label class="f" for="mdt">Suas anotações</label><textarea class="in" id="mdt" rows="5" style="resize:vertical;line-height:1.5" placeholder="Anote do jeito que a sua nutri pede">${esc(entry.text)}</textarea>
+ <button class="btn y" type="submit">Salvar</button>${isNew?'':'<button class="btn danger" type="button" id="del">Excluir</button>'}<button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ $('#cx').onclick=close;
+ const del=$('#del');if(del)del.onclick=()=>{if(del.dataset.sure){S.medidas=S.medidas.filter(x=>x.id!==entry.id);markDirty('medidas');close();render();toast('Medição excluída')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fmd').onsubmit=e=>{e.preventDefault();const label=$('#mdl').value.trim();if(!label)return;
+  const o={...entry,label,text:$('#mdt').value};
+  const i=S.medidas.findIndex(x=>x.id===entry.id);if(i>=0)S.medidas[i]=o;else S.medidas.push(o);
+  markDirty('medidas');close();render();toast(isNew?'Medição salva 💾':'Salvo ✨')}}
+function dMealSheet(m){
+ const isNew=!m;m=m||{id:nid(),emoji:'🍽️',name:'',open:true,items:[]};
+ open(`<h3>${isNew?'Nova refeição':'Editar refeição'}</h3><form id="fdm">
+ <div class="duo"><div><label class="f" for="dme">Emoji</label><input class="in" id="dme" maxlength="4" value="${esc(m.emoji)}" style="text-align:center;font-size:24px"></div>
+ <div><label class="f" for="dmn">Nome</label><input class="in" id="dmn" required maxlength="40" value="${esc(m.name)}" placeholder="Ex.: Café da manhã, Almoço…"></div></div>
+ <button class="btn y" type="submit">Salvar</button>${isNew?'':`<button class="btn danger" type="button" id="del">Excluir refeição${m.items.length?` e ${m.items.length} ${m.items.length>1?'itens':'item'}`:''}</button>`}<button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ $('#cx').onclick=close;
+ const del=$('#del');if(del)del.onclick=()=>{if(del.dataset.sure){S.dieta=S.dieta.filter(x=>x.id!==m.id);markDirty('dieta');close();render();toast('Refeição excluída')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fdm').onsubmit=e=>{e.preventDefault();const name=$('#dmn').value.trim();if(!name)return;
+  const o={...m,name,emoji:$('#dme').value.trim()||'🍽️'};
+  const i=S.dieta.findIndex(x=>x.id===m.id);if(i>=0)S.dieta[i]=o;else S.dieta.push(o);
+  markDirty('dieta');close();render();toast(isNew?'Refeição criada 💖':'Salvo ✨')}}
+function dItemSheet(m,it){
+ open(`<h3>Editar item</h3><form id="fdi">
+ <label class="f" for="dit">Item</label><input class="in" id="dit" required maxlength="80" value="${esc(it.text)}">
+ <button class="btn y" type="submit">Salvar</button><button class="btn danger" type="button" id="del">Excluir item</button><button class="btn" type="button" id="cx">Cancelar</button></form>`);
+ $('#cx').onclick=close;
+ const del=$('#del');del.onclick=()=>{if(del.dataset.sure){m.items=m.items.filter(x=>x.id!==it.id);markDirty('dieta');close();render();toast('Item excluído')}else{del.dataset.sure=1;del.textContent='Toque de novo para confirmar'}};
+ $('#fdi').onsubmit=e=>{e.preventDefault();const t=$('#dit').value.trim();if(!t)return;it.text=t;markDirty('dieta');close();render()}}
+
 /* ---------- toques ---------- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||sheet.contains(b)&&!b.dataset.copy)return;
@@ -752,7 +814,7 @@ document.addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(txt);toast('Cópia copiada! Cole no app Notas para guardar 📋')}
   catch(err){open(`<h3>Cópia de segurança</h3><p class="note">Selecione tudo e copie. Guarde no app Notas.</p><textarea class="in" readonly id="bk">${esc(txt)}</textarea><button class="btn" type="button" id="cx">Fechar</button>`);$('#bk').select();$('#cx').onclick=close}return}
  if(b.hasAttribute('data-restore')){open(`<h3>Restaurar cópia</h3><p class="note">Cole aqui a cópia de segurança. Ela substitui os dados atuais.</p><textarea class="in" id="rs" placeholder="Cole aqui…"></textarea><p class="note" id="rm" style="color:var(--wl)"></p><button class="btn y" type="button" id="ok">Restaurar</button><button class="btn" type="button" id="cx">Cancelar</button>`);
-  $('#cx').onclick=close;$('#ok').onclick=()=>{try{const o=JSON.parse($('#rs').value);if(!o.cfg||!Array.isArray(o.cfg.areas)||!Array.isArray(o.cfg.acts))throw 0;S={cfg:o.cfg,logs:o.logs||{},goals:Array.isArray(o.goals)?o.goals:S.goals};migrate(S.cfg);markDirty('cfg');markDirty('metas');Object.keys(S.logs).forEach(k=>markDirty(k));close();render();toast('Dados restaurados 💖')}catch(err){$('#rm').textContent='Essa cópia não parece válida. Confira se colou o texto inteiro.'}};return}
+  $('#cx').onclick=close;$('#ok').onclick=()=>{try{const o=JSON.parse($('#rs').value);if(!o.cfg||!Array.isArray(o.cfg.areas)||!Array.isArray(o.cfg.acts))throw 0;S={cfg:o.cfg,logs:o.logs||{},goals:Array.isArray(o.goals)?o.goals:S.goals,mercado:Array.isArray(o.mercado)?o.mercado:S.mercado,contas:Array.isArray(o.contas)?o.contas:S.contas,dieta:Array.isArray(o.dieta)?o.dieta:S.dieta,medidas:Array.isArray(o.medidas)?o.medidas:S.medidas};migrate(S.cfg);['cfg','metas','mercado','contas','dieta','medidas'].forEach(k=>markDirty(k));Object.keys(S.logs).forEach(k=>markDirty(k));close();render();toast('Dados restaurados 💖')}catch(err){$('#rm').textContent='Essa cópia não parece válida. Confira se colou o texto inteiro.'}};return}
 });
 /* toques do mercado e das contas */
 document.addEventListener('click',e=>{
@@ -767,6 +829,12 @@ document.addEventListener('click',e=>{
  if(D.conta){const c=S.contas.find(x=>x.id===D.conta);if(c&&!c.auto){const mkey=cycleKey();c.paidMonth=c.paidMonth===mkey?'':mkey;markDirty('contas');render()}return}
  if(D.contaedit){contaSheet(S.contas.find(x=>x.id===D.contaedit));return}
  if(b.hasAttribute('data-newconta')){contaSheet(null);return}
+ if(D.dmeal){const m=S.dieta.find(x=>x.id===D.dmeal);if(m){m.open=!(m.open!==false);markDirty('dieta');render()}return}
+ if(D.dmealedit){dMealSheet(S.dieta.find(x=>x.id===D.dmealedit));return}
+ if(D.ditemedit){const[mid,iid]=D.ditemedit.split('|');const m=S.dieta.find(x=>x.id===mid);const it=m&&m.items.find(x=>x.id===iid);if(it)dItemSheet(m,it);return}
+ if(b.hasAttribute('data-dnewmeal')){dMealSheet(null);return}
+ if(b.hasAttribute('data-mdnew')){medidaSheet(null);return}
+ if(D.mdedit){medidaSheet(S.medidas.find(x=>x.id===D.mdedit));return}
 });
 document.addEventListener('input',e=>{const inp=e.target.closest('input[data-msearchinput]');if(!inp)return;
  const box=document.getElementById('msugg');if(!box)return;const q=inp.value.trim().toLowerCase();
@@ -777,6 +845,10 @@ document.addEventListener('input',e=>{const inp=e.target.closest('input[data-mse
 document.addEventListener('input',e=>{const inp=e.target.closest('input[data-mqty]');if(!inp)return;
  const[sid,iid]=inp.dataset.mqty.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);
  if(it){it.qty=inp.value;markDirty('mercado')}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-dadd]');if(!f)return;e.preventDefault();
+ const m=S.dieta.find(x=>x.id===f.dataset.dadd);const inp=f.querySelector('input');const t=inp.value.trim();if(!m||!t)return;
+ m.items.push({id:nid(),text:t});markDirty('dieta');render();
+ const nf=document.querySelector(`form[data-dadd="${CSS.escape(m.id)}"] input`);if(nf)nf.focus()});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-madd]');if(!f)return;e.preventDefault();
  const s=S.mercado.find(x=>x.id===f.dataset.madd);const inp=f.querySelector('input');const t=inp.value.trim();if(!s||!t)return;
  s.items.push({id:nid(),text:t,qty:'',got:false});markDirty('mercado');render();
