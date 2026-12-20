@@ -180,6 +180,11 @@ textarea.in{min-height:120px;font-size:14px}
 .alert{font-size:15px;flex:none;line-height:1}
 .mrow.flash{animation:flash 1.6s ease}
 @keyframes flash{0%,100%{background:rgba(232,112,154,.10)}25%{background:rgba(255,214,10,.4)}}
+.msugg{display:flex;flex-direction:column;gap:6px;margin:-6px 2px 14px}
+.msugg .msg{text-align:left;background:var(--card);border-radius:12px;padding:11px 14px;font-size:15px;display:flex;align-items:center;gap:8px;min-height:48px}
+.msugg .msg b{font-weight:500}
+.msugg .msg small{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
+.msugg .none{color:var(--mute);font-size:13px;background:transparent;min-height:0;padding:4px 14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:480px){.donut{grid-template-columns:minmax(0,1fr);justify-items:center}.donut .leg{width:100%}}
 @media (max-width:380px){h1{font-size:30px}}
@@ -469,23 +474,25 @@ function period(){
  const lab=fmt(m,{month:'long',year:'numeric'});
  return{from:key(m),to:key(e),days:e.getDate(),lab:lab[0].toUpperCase()+lab.slice(1),sub:off===0?'Este mês':''}}
 
-function focusByDays(from,to){
- const tally={},dayColor={},s=parse(from),e=parse(to);
+function resumoData(from,to){
+ const total={},dayColor={},s=parse(from),e=parse(to);
  for(let d=new Date(s);d<=e;d=addD(d,1)){const k=key(d);
   let best=null,bestN=0;
-  for(const ar of areas()){const n=acts().filter(a=>a.area===ar.id&&a.type==='d'&&V(k,a.id)===1).length;if(n>bestN){bestN=n;best=ar}}
-  if(best){tally[best.id]=(tally[best.id]||0)+1;dayColor[k]=best.id}}
- return{tally,dayColor}}
+  for(const ar of areas()){const n=acts().filter(a=>a.area===ar.id&&a.type==='d'&&V(k,a.id)===1).length;
+   if(n)total[ar.id]=(total[ar.id]||0)+n;
+   if(n>bestN){bestN=n;best=ar}}
+  if(best)dayColor[k]=best.id}
+ return{total,dayColor}}
 function resumo(){
  const t=today(),aById=id=>areas().find(a=>a.id===id);
- const wkM=monday(t),wkE=addD(wkM,6),wk=focusByDays(key(wkM),key(wkE));
- const mM=new Date(t.getFullYear(),t.getMonth(),1),mE=new Date(t.getFullYear(),t.getMonth()+1,0),mo=focusByDays(key(mM),key(mE));
- const wkDays=Object.values(wk.tally).reduce((s,n)=>s+n,0),moDays=Object.values(mo.tally).reduce((s,n)=>s+n,0);
+ const wk=resumoData(key(monday(t)),key(addD(monday(t),6)));
+ const mM=new Date(t.getFullYear(),t.getMonth(),1),mE=new Date(t.getFullYear(),t.getMonth()+1,0),mo=resumoData(key(mM),key(mE));
+ const wkSum=Object.values(wk.total).reduce((s,n)=>s+n,0),moSum=Object.values(mo.total).reduce((s,n)=>s+n,0);
  let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Resumo</h1>`;
- if(!wkDays&&!moDays){return h+`<div class="card empty">Ainda não tem marcações.<br>Marque suas atividades na aba Hoje e o resumo aparece aqui ✨</div>`}
- if(wkDays){
-  const wkSorted=Object.keys(wk.tally).sort((a,b)=>wk.tally[b]-wk.tally[a]),top=aById(wkSorted[0]);
-  let acc=0;const arcs=wkSorted.map(id=>{const ar=aById(id),f=wk.tally[id]/wkDays,s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${esc(ar.color)}" stroke-width="6" stroke-dasharray="${f*100-0.6} ${100-f*100+0.6}" stroke-dashoffset="${25-acc*100}"/>`;acc+=f;return s}).join('');
+ if(!wkSum&&!moSum){return h+`<div class="card empty">Ainda não tem marcações.<br>Marque suas atividades na aba Hoje e o resumo aparece aqui ✨</div>`}
+ if(wkSum){
+  const wkSorted=Object.keys(wk.total).sort((a,b)=>wk.total[b]-wk.total[a]),top=aById(wkSorted[0]);
+  let acc=0;const arcs=wkSorted.map(id=>{const ar=aById(id),f=wk.total[id]/wkSum,s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${esc(ar.color)}" stroke-width="6" stroke-dasharray="${f*100-0.6} ${100-f*100+0.6}" stroke-dashoffset="${25-acc*100}"/>`;acc+=f;return s}).join('');
   h+=`<div class="card"><p class="lead">Sua semana foi mais voltada para ${esc(top.emoji)} ${esc(top.name)}</p>
   <div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="Divisão da semana por área"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#2C2C2E" stroke-width="6"/>${arcs}</svg>
   <div class="leg">${areas().map(ar=>`<div><i style="background:${esc(ar.color)}"></i>${esc(ar.emoji)} ${esc(ar.name)}</div>`).join('')}</div></div></div>`;
@@ -496,7 +503,7 @@ function resumo(){
   const bg=ar?`background:${esc(ar.color)};color:${lum(ar.color)>.62?'#1a1a1a':'#fff'}`:'';
   cal+=`<span class="c ${k>t2?'f':''}" style="${bg}" title="${esc(ar?ar.name:'')}">${i}</span>`}
  h+=`<div class="card"><h3>Dias do mês</h3><div class="cal">${cal}</div><p class="note">Cada dia tem a cor da área que você mais cuidou nele 💛</p>`;
- if(moDays){const moTop=aById(Object.keys(mo.tally).sort((a,b)=>mo.tally[b]-mo.tally[a])[0]);
+ if(moSum){const moTop=aById(Object.keys(mo.total).sort((a,b)=>mo.total[b]-mo.total[a])[0]);
   h+=`<p class="lead" style="margin:14px 0 2px">Seu mês foi mais voltado para ${esc(moTop.emoji)} ${esc(moTop.name)}</p>`}
  h+=`</div>`;
  return h}
@@ -642,7 +649,7 @@ function fotosSheet(ar){
 /* ---------- mercado ---------- */
 function mercadoView(){
  let h=`<div class="top"><span class="app">Rotina Pessoal</span>${syncHTML()}</div><h1>Mercado 🛒</h1><p class="note" style="margin:0 4px 12px">Marque o que acabou e você precisa comprar. Toque no nome do setor pra minimizar. A quantidade/peso do lado é opcional 💛</p>
- <form class="msearch" data-msearch><input class="in" placeholder="Acabou algo? Digite pra marcar rápido…" maxlength="40" aria-label="Marcar item que acabou"><button class="pl" type="submit" aria-label="Marcar que acabou">✓</button></form>`;
+ <form class="msearch" data-msearch><input class="in" data-msearchinput placeholder="Acabou algo? Comece a digitar…" maxlength="40" aria-label="Marcar item que acabou" autocomplete="off"><button class="pl" type="submit" aria-label="Marcar que acabou">✓</button></form><div class="msugg" id="msugg"></div>`;
  if(!S.mercado.length)h+=`<div class="card empty">Sua lista está vazia.<br>Crie um setor ali embaixo ✨</div>`;
  for(const sec of S.mercado){
   const got=sec.items.filter(i=>i.got).length,aberto=sec.open!==false;
@@ -752,6 +759,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||sheet.contains(b))return;const D=b.dataset;
  if(D.msec){const s=S.mercado.find(x=>x.id===D.msec);if(s){s.open=!(s.open!==false);markDirty('mercado');render()}return}
  if(D.mitem){const[sid,iid]=D.mitem.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);if(it){it.got=!it.got;markDirty('mercado');render()}return}
+ if(D.msugg){const[sid,iid]=D.msugg.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);if(it){s.open=true;it.got=true;markDirty('mercado');render();const el=document.getElementById('mi-'+iid);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}toast(`"${it.text}" marcado como faltando ⚠️`)}return}
  if(D.msecedit){mSecSheet(S.mercado.find(x=>x.id===D.msecedit));return}
  if(D.mitemedit){const[sid,iid]=D.mitemedit.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);if(it)mItemSheet(s,it);return}
  if(b.hasAttribute('data-mnewsec')){mSecSheet(null);return}
@@ -760,6 +768,12 @@ document.addEventListener('click',e=>{
  if(D.contaedit){contaSheet(S.contas.find(x=>x.id===D.contaedit));return}
  if(b.hasAttribute('data-newconta')){contaSheet(null);return}
 });
+document.addEventListener('input',e=>{const inp=e.target.closest('input[data-msearchinput]');if(!inp)return;
+ const box=document.getElementById('msugg');if(!box)return;const q=inp.value.trim().toLowerCase();
+ if(!q){box.innerHTML='';return}
+ const hits=[];S.mercado.forEach(s=>s.items.forEach(i=>{if(i.text.toLowerCase().includes(q))hits.push([s,i])}));
+ hits.sort((a,b)=>(b[1].text.toLowerCase().startsWith(q)?1:0)-(a[1].text.toLowerCase().startsWith(q)?1:0));
+ box.innerHTML=hits.length?hits.slice(0,8).map(([s,i])=>`<button class="msg" data-msugg="${esc(s.id)}|${esc(i.id)}">${i.got?'⚠️ ':''}<b>${esc(i.text)}</b><small>${esc(s.emoji)} ${esc(s.name)}</small></button>`).join(''):`<div class="msg none">Nenhum item com "${esc(inp.value.trim())}". Toque em ✓ pra adicionar.</div>`});
 document.addEventListener('input',e=>{const inp=e.target.closest('input[data-mqty]');if(!inp)return;
  const[sid,iid]=inp.dataset.mqty.split('|');const s=S.mercado.find(x=>x.id===sid);const it=s&&s.items.find(x=>x.id===iid);
  if(it){it.qty=inp.value;markDirty('mercado')}});
