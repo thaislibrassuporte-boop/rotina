@@ -301,7 +301,7 @@ const DEF_DIETA=[
 /* atualiza dados salvos na versão 1 para a organização nova */
 function migrate(c){
  if(!c)return false;
- if((c.v||1)>=2)return migrate3(c)|migrate4(c)|migrate5(c)|migrate6(c);
+ if((c.v||1)>=2)return migrate3(c)|migrate4(c)|migrate5(c)|migrate6(c)|migrate7(c);
  const A=id=>c.areas.find(a=>a.id===id),X=id=>c.acts.find(a=>a.id===id);
  if(X('acordar'))X('acordar').area='int';
  ['mfacial','mabd'].forEach(i=>{if(X(i))X(i).area='fis'});
@@ -311,7 +311,7 @@ function migrate(c){
  if(A('tra')){A('tra').emoji='💵';A('tra').color='#4CD964'}
  const oa=['int','ema','fis','tra'];c.areas.sort((a,b)=>(oa.includes(a.id)?oa.indexOf(a.id):99)-(oa.includes(b.id)?oa.indexOf(b.id):99));
  const ox=DEF.acts.map(a=>a.id);c.acts.sort((a,b)=>(ox.includes(a.id)?ox.indexOf(a.id):999)-(ox.includes(b.id)?ox.indexOf(b.id):999));
- c.v=2;migrate3(c);migrate4(c);migrate5(c);migrate6(c);return true}
+ c.v=2;migrate3(c);migrate4(c);migrate5(c);migrate6(c);migrate7(c);return true}
 function migrate3(c){if((c.v||1)>=3)return false;const e=c.areas.find(a=>a.id==='ema');if(e&&(e.emoji==='🥤'||e.emoji==='🥛'))e.emoji='💧';c.v=3;return true}
 function migrate5(c){if((c.v||1)>=5)return false;
  const nz=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -326,6 +326,9 @@ function migrate6(c){if((c.v||1)>=6)return false;
  const nz=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  for(const a of c.acts){if(a.type!=='d')continue;const n=nz(a.name);if(a.id==='vacuum'||a.id==='jejum'||n.includes('vacuum')||n.includes('vacuo')||n.includes('jejum'))a.meta=0}
  c.v=6;return true}
+function migrate7(c){if((c.v||1)>=7)return false;
+ for(const a of c.acts){if(a.type!=='d')continue;const n=String(a.name||'').toLowerCase();if(a.id==='clarear'||n.includes('clarear'))a.meta=0}
+ c.v=7;return true}
 function migrate4(c){if((c.v||1)>=4)return false;const e=c.areas.find(a=>a.id==='ema');if(e)e.color='#8ECAE6';c.v=4;return true}
 
 /* ---------- estado e salvamento ---------- */
@@ -503,15 +506,18 @@ function resumoBlock(){
  const mB=new Date(today().getFullYear(),today().getMonth()+monthOff,1),mE=new Date(mB.getFullYear(),mB.getMonth()+1,0),mo=resumoData(key(mB),key(mE)),moSum=Object.values(mo.total).reduce((s,n)=>s+n,0);
  const lead=(mB.getDay()+6)%7,t2=tk();
  let cal=['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead);
- const mA=mAct?acts().find(x=>x.id===mAct):null,mAr=mA?aById(mA.area):null;let mN=0;
+ const gymIds=acts().filter(x=>x.type==='d'&&/cardio|flacidez/i.test(x.name)).map(x=>x.id);
+ const isT=mAct==='__treinos'&&gymIds.length;
+ const mA=isT?{id:'__treinos',name:'Treinos',area:(acts().find(x=>x.id===gymIds[0])||{}).area}:(mAct?acts().find(x=>x.id===mAct):null),mAr=mA?aById(mA.area)||{color:'#FFD60A'}:null;let mN=0;
+ const feito=k=>isT?gymIds.some(id=>V(k,id)===1):V(k,mA.id)===1;
  for(let i=1;i<=mE.getDate();i++){const dt=new Date(mB.getFullYear(),mB.getMonth(),i),k=key(dt);
-  if(mA){const f=V(k,mA.id)===1,fut=k>t2;if(f)mN++;
+  if(mA){const f=feito(k),fut=k>t2;if(f)mN++;
    const st=f?`background:${esc(mAr.color)};color:${lum(mAr.color)>.62?'#1a1a1a':'#fff'}`:'';
-   cal+=`<span class="c cm ${fut?'f':''}" style="${st}"><i>${i}</i><b>${fut?'':f?'✓':'✕'}</b></span>`;continue}
+   cal+=`<span class="c cm ${fut?'f':''}" style="${st}"><i>${i}</i><b>${fut?'':f?'✓':(isT?'':'✕')}</b></span>`;continue}
   const id=mo.dayColor[k],ar=id?aById(id):null;const bg=ar?`background:${esc(ar.color)};color:${lum(ar.color)>.62?'#1a1a1a':'#fff'}`:'';cal+=`<span class="c ${k>t2?'f':''}" style="${bg}" title="${esc(ar?ar.name:'')}">${i}</span>`}
- const opts=`<option value="">Todas as áreas</option>`+areas().map(ar=>{const l=acts().filter(a=>a.area===ar.id);return l.length?`<optgroup label="${esc(ar.emoji+' '+ar.name)}">${l.map(a=>`<option value="${esc(a.id)}"${a.id===mAct?' selected':''}>${esc(a.name)}</option>`).join('')}</optgroup>`:''}).join('');
+ const opts=`<option value="">Todas as áreas</option>`+(gymIds.length?`<option value="__treinos"${isT?' selected':''}>🏋️‍♀️ Resumo treinos</option>`:'')+areas().map(ar=>{const l=acts().filter(a=>a.area===ar.id);return l.length?`<optgroup label="${esc(ar.emoji+' '+ar.name)}">${l.map(a=>`<option value="${esc(a.id)}"${a.id===mAct?' selected':''}>${esc(a.name)}</option>`).join('')}</optgroup>`:''}).join('');
  h+=`<div class="card"><div class="daynav"><button data-moff="-1" aria-label="Mês anterior">‹</button><span class="sp" style="text-align:center"><b class="cap">${esc(fmt(mB,{month:'long',year:'numeric'}))}</b></span><button data-moff="1" aria-label="Próximo mês"${monthOff>=0?' disabled style="opacity:.3"':''}>›</button></div><label class="f" for="mact" style="margin-top:0">Ver no mês</label><select class="in" id="mact" data-mact aria-label="Escolher o que ver no mês">${opts}</select><div class="cal" style="margin-top:10px">${cal}</div>`;
- if(mA){h+=`<p class="lead" style="margin:12px 0 2px">${esc(mA.name)}: ${mN} ${mN===1?'vez':'vezes'} neste mês</p>`}
+ if(mA){h+=isT?`<p class="lead" style="margin:12px 0 2px">Você treinou ${mN} ${mN===1?'dia':'dias'} neste mês 💪</p><p class="note" style="margin:0">Conta cardio ou flacidez. Cinza = dia sem treino.</p>`:`<p class="lead" style="margin:12px 0 2px">${esc(mA.name)}: ${mN} ${mN===1?'vez':'vezes'} neste mês</p>`}
  else if(moSum){const moTop=aById(Object.keys(mo.total).sort((a,b)=>mo.total[b]-mo.total[a])[0]);h+=`<p class="lead" style="margin:12px 0 2px">Mês mais voltado para ${esc(moTop.emoji)} ${esc(moTop.name)}</p>`}
  h+=`</div>`;
  return h}
